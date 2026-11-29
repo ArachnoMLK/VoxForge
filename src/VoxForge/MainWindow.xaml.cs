@@ -51,7 +51,8 @@ public partial class MainWindow : Window
         chips.AddRange(VoicePreset.All.GroupBy(p => p.Category).Select(g => new CategoryChip(g.Key, g.Key, g.Count())));
         CategoryList.ItemsSource = chips;
         CategoryList.SelectedIndex = 0;
-        VersionText.Text = "v" + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
+        VersionText.Text = "v" + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "") +
+            (AppSettings.Profile is { } profile ? $" · profil {profile}" : "");
         EffectList.ItemsSource = engine.Effects.All;
         BoardList.ItemsSource = boards;
         LoadBoards();
@@ -101,7 +102,8 @@ public partial class MainWindow : Window
         updateTimer = new DispatcherTimer(TimeSpan.FromSeconds(8), DispatcherPriority.Background, async (_, _) =>
         {
             updateTimer!.Interval = TimeSpan.FromHours(6);
-            if (settings.AutoUpdate) await CheckForUpdateAsync(manual: false);
+            // A side profile is a test build: it never replaces its own files.
+            if (settings.AutoUpdate && AppSettings.Profile is null) await CheckForUpdateAsync(manual: false);
         }, Dispatcher);
         updateTimer.Start();
         ShowUpdateState();
@@ -129,6 +131,7 @@ public partial class MainWindow : Window
         {
             "effects" => NavEffects,
             "sounds" => NavSounds,
+            "sources" => NavSources,
             "settings" => NavSettings,
             _ => NavVoices,
         };
@@ -141,14 +144,17 @@ public partial class MainWindow : Window
         if (PageVoices is null) return; // still loading XAML
         var (page, key, title, subtitle) = sender == NavEffects ? ((FrameworkElement)PageEffects, "effects", "Effets", "Règle chaque effet à la main, ou combine-les.")
             : sender == NavSounds ? (PageSounds, "sounds", "Soundboards", "Joue des sons et des musiques dans ta voix.")
+            : sender == NavSources ? (PageSources, "sources", "Sources", "Trouve des sons et des soundboards sur Internet et ajoute-les en un clic.")
             : sender == NavSettings ? (PageSettings, "settings", "Réglages", "Micro, sortie, câble virtuel et raccourcis.")
             : (PageVoices, "voices", "Voix", "Choisis une voix, elle s'applique tout de suite.");
-        foreach (var other in new FrameworkElement[] { PageVoices, PageEffects, PageSounds, PageSettings })
+        foreach (var other in new FrameworkElement[] { PageVoices, PageEffects, PageSounds, PageSources, PageSettings })
             other.Visibility = other == page ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = title;
         PageSubtitle.Text = subtitle;
         settings.Page = key;
         WindowLook.Reveal(page);
+        if (page == PageSources) EnterSources();
+        else previewPlayer.Stop();
     }
 
     private void OnCategoryChanged(object sender, SelectionChangedEventArgs e)
@@ -589,7 +595,7 @@ public partial class MainWindow : Window
         AddLinkButton.IsEnabled = editable && download is null;
         RenameBoardButton.Visibility = DeleteBoardButton.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
         BoardHint.Text = editable
-            ? "Glisse-dépose des fichiers ici, ajoute des sons ou colle un lien. Clic sur un son qui joue pour l'arrêter. Clic droit : raccourci ou retirer."
+            ? "Glisse-dépose des fichiers ici, ajoute des sons ou colle un lien. Clic sur un son qui joue pour le mettre en pause. Clic droit : arrêter, raccourci ou retirer."
             : "Soundboard fournie avec VoxForge (sons créés par l'app). Crée ta propre soundboard pour ajouter tes sons et musiques.";
         if (!loading) WindowLook.Reveal(SoundPads);
         if (board is not null) settings.Board = board.Name;
@@ -1084,6 +1090,7 @@ public partial class MainWindow : Window
         settings.SoundboardVolume = SoundVolume.Value;
         settings.Save();
         hotkeys?.Dispose();
+        previewPlayer.Dispose();
         engine.Dispose();
 
         // A downloaded update is installed on the way out; VoxForge opens on the new version next time.

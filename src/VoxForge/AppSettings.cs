@@ -13,8 +13,20 @@ public sealed class EffectState
 /// <summary>User choices, stored as JSON in %AppData%\VoxForge.</summary>
 public sealed class AppSettings
 {
+    /// <summary>
+    /// Optional side profile from the VOXFORGE_PROFILE environment variable, for test builds: it gets its own
+    /// data folder and its own single-instance lock, so it runs next to the installed app without touching it.
+    /// </summary>
+    public static string? Profile { get; } = CleanProfile(Environment.GetEnvironmentVariable("VOXFORGE_PROFILE"));
+
     public static string DataFolder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VoxForge");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Profile is null ? "VoxForge" : "VoxForge-" + Profile);
+
+    private static string? CleanProfile(string? value)
+    {
+        string cleaned = new string((value ?? "").Where(char.IsLetterOrDigit).ToArray());
+        return cleaned.Length == 0 ? null : cleaned;
+    }
 
     private static string FilePath => Path.Combine(DataFolder, "settings.json");
 

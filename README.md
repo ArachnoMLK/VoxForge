@@ -40,6 +40,25 @@ Without a cable, enable "M'écouter dans le casque" to hear the result.
 - Playback: click a playing pad to pause it, click again to resume. "Pause" pauses or resumes every sound
   (hotkey Ctrl+Alt+P on new installs); right-click a pad for "Arrêter ce son".
 
+## Sources (sounds and music from the web)
+
+The "Sources" page searches websites and adds what you pick to a board (`SoundSources.cs`, `MainWindow.Sources.cs`):
+
+- **MyInstants** (myinstants.com): trending lists, categories and search; pages are parsed from the HTML
+  (`play('/media/sounds/…')` buttons). Only paths allowed by the site's robots.txt are used.
+- **101soundboards** (101soundboards.com): popular boards and sound search, read from the pages' schema.org
+  `AudioObject` data. "Importer toute la soundboard" creates a board of the same name with every sound.
+- **Musiques**: YouTube search through yt-dlp (`ytsearchN:`), tracks up to the 10-minute pad limit; the audio is
+  extracted by yt-dlp like a pasted link. If yt-dlp is missing, the page offers the winget install button.
+
+▶ plays a sound in the headphones before adding it (`Audio/PreviewPlayer.cs`); downloads are cached in
+`%AppData%\VoxForge\Cache\Sources` and shared between preview and add. Sounds belong to their authors.
+
+## Test profile
+
+Set `VOXFORGE_PROFILE=test` before starting a build to run it next to the installed app: it uses
+`%AppData%\VoxForge-test`, its own single-instance lock, and never auto-updates.
+
 ## Updates and releases
 
 VoxForge checks `https://api.github.com/repos/ArachnoMLK/VoxForge/releases/latest` at start and every 6 hours
@@ -64,6 +83,7 @@ It builds `publish/VoxForge-win-x64.zip` plus its `.sha256` and creates the GitH
 - `Audio/SoundPacks.cs` the ready-made built-in boards (meme and retro-game style sounds, all synthesised).
 - `LinkImporter.cs` downloads a sound from a link (direct file, or a page through yt-dlp).
 - `Updater.cs` automatic updates from GitHub releases.
+- `SoundSources.cs` websites the Sources page searches (MyInstants, 101soundboards, music via yt-dlp).
 - `CableInstaller.cs` fetches and starts the signed VB-Cable setup on request.
 - `Ui.cs` themed dialog shell, smooth wheel scrolling, page transitions, Windows 11 frame tweaks.
 - `VoicePreset.cs` ready-made voices (combinations of effects).

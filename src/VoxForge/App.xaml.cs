@@ -13,8 +13,9 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        instanceMutex = new Mutex(true, MutexName, out bool firstInstance);
-        showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        string suffix = AppSettings.Profile is { } profile ? "." + profile : "";
+        instanceMutex = new Mutex(true, MutexName + suffix, out bool firstInstance);
+        showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName + suffix);
         if (!firstInstance)
         {
             showSignal.Set();

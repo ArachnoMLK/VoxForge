@@ -83,6 +83,39 @@ public static class LinkImporter
         return FindPageTool();
     }
 
+    /// <summary>Runs yt-dlp with the given arguments and returns its standard output (used for searches).</summary>
+    public static async Task<string> RunToolForTextAsync(string tool, IEnumerable<string> arguments, CancellationToken cancel)
+    {
+        var info = new ProcessStartInfo(tool)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+        };
+        foreach (var arg in arguments) info.ArgumentList.Add(arg);
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("yt-dlp n'a pas démarré");
+        var output = process.StandardOutput.ReadToEndAsync(cancel);
+        var errors = process.StandardError.ReadToEndAsync(cancel);
+        try
+        {
+            await process.WaitForExitAsync(cancel);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(entireProcessTree: true); } catch { /* already gone */ }
+            throw;
+        }
+        string text = await output;
+        if (process.ExitCode != 0 && text.Length == 0)
+        {
+            string? error = (await errors).Split('\n').LastOrDefault(l => l.StartsWith("ERROR", StringComparison.OrdinalIgnoreCase));
+            throw new PageToolFailedException(error is null ? "yt-dlp n'a pas pu chercher." : error.Replace("ERROR:", "").Trim());
+        }
+        return text;
+    }
+
     /// <summary>Opens the yt-dlp page, for a manual install.</summary>
     public static void OpenPageToolSite() =>
         Process.Start(new ProcessStartInfo("https://github.com/yt-dlp/yt-dlp#installation") { UseShellExecute = true });

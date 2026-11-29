@@ -147,6 +147,7 @@
                     <RadioButton x:Name="NavVoices" Style="{StaticResource NavButton}" Tag="&#xE720;" Content="Voix" IsChecked="True" Checked="OnNavigate"/>
                     <RadioButton x:Name="NavEffects" Style="{StaticResource NavButton}" Tag="&#xE9E9;" Content="Effets" Checked="OnNavigate"/>
                     <RadioButton x:Name="NavSounds" Style="{StaticResource NavButton}" Tag="&#xE8D6;" Content="Soundboards" Checked="OnNavigate"/>
+                    <RadioButton x:Name="NavSources" Style="{StaticResource NavButton}" Tag="&#xE774;" Content="Sources" Checked="OnNavigate"/>
                     <RadioButton x:Name="NavSettings" Style="{StaticResource NavButton}" Tag="&#xE713;" Content="Réglages" Checked="OnNavigate"/>
                 </StackPanel>
 
@@ -496,6 +497,170 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
+                    </DockPanel>
+                </Grid>
+
+                <!-- Page: sources (sounds and soundboards found on websites) -->
+                <Grid x:Name="PageSources" Grid.Row="1" Visibility="Collapsed" Margin="0,0,8,20">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Source list -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,16,0" Padding="12,14">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Sites" Style="{StaticResource SectionTitle}" Margin="6,0,0,10"/>
+                            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Margin="6,10,6,0"
+                                       Text="Les sons appartiennent à leurs auteurs : télécharge-les pour ton usage perso."/>
+                            <ListBox x:Name="SourceList" Style="{StaticResource BareList}" ItemContainerStyle="{StaticResource RowItem}"
+                                     SelectionChanged="OnSourceChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <DockPanel Grid.Column="1">
+                        <!-- Search bar and target board -->
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid>
+                                <TextBox x:Name="SourceSearchBox" Padding="36,9,12,9" KeyDown="OnSourceSearchKey" TextChanged="OnSourceSearchTextChanged"/>
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" Foreground="{StaticResource MutedBrush}" FontSize="13"
+                                           Margin="13,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                <TextBlock x:Name="SourceSearchPlaceholder" Text="Rechercher un son ou une musique (ex. bruh, vine boom, daft punk…)"
+                                           Foreground="{StaticResource MutedBrush}" Margin="38,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                            <Button x:Name="SourceSearchButton" Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Padding="16,8" Click="OnSourceSearch">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12"/>
+                                    <TextBlock Text="Rechercher" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Ajouter dans" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <ComboBox x:Name="TargetBoardCombo" Width="170">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Lists the site offers without a search -->
+                        <ListBox x:Name="ShelfList" DockPanel.Dock="Top" Style="{StaticResource BareList}" ItemContainerStyle="{StaticResource ChipItem}"
+                                 DisplayMemberPath="Name" SelectionChanged="OnShelfChanged" Margin="0,0,0,6">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                        </ListBox>
+
+                        <!-- Result header -->
+                        <Grid DockPanel.Dock="Top" Margin="0,4,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="SourceBackButton" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="OnSourceBack"
+                                    Visibility="Collapsed" ToolTip="Revenir aux résultats">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="13"/>
+                            </Button>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock x:Name="SourceResultTitle" Style="{StaticResource SectionTitle}" Margin="0" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="SourceResultHint" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="AddAllButton" Grid.Column="2" Padding="14,7" Click="OnAddAllSounds" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="12"/>
+                                    <TextBlock x:Name="AddAllText" Text="Tout ajouter" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <Grid>
+                            <ScrollViewer x:Name="SourceScroll" VerticalScrollBarVisibility="Auto" local:SmoothScroll.IsEnabled="True">
+                                <StackPanel Margin="0,0,8,0">
+                                    <!-- Whole soundboards -->
+                                    <ItemsControl x:Name="RemoteBoardList">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource PadButton}" Width="190" Height="64" Click="OnOpenRemoteBoard" ToolTip="Voir les sons de cette soundboard">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8D6;" Foreground="{StaticResource AccentBrush}" FontSize="16"
+                                                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                   TextTrimming="CharacterEllipsis" MaxHeight="36" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Sounds -->
+                                    <ItemsControl x:Name="RemoteSoundList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Button Style="{StaticResource GhostButton}" Click="OnPreviewRemoteSound" ToolTip="Écouter dans ton casque">
+                                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding PreviewIcon}" FontSize="13"/>
+                                                        </Button>
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0">
+                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                            <TextBlock Text="{Binding Details}" Foreground="{StaticResource MutedBrush}" FontSize="11.5"
+                                                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0"
+                                                                       Visibility="{Binding HasDetails, Converter={StaticResource ShowIf}}"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="2" Text="{Binding DurationText}" Foreground="{StaticResource MutedBrush}"
+                                                                   FontSize="11.5" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                        <Button Grid.Column="3" Style="{StaticResource GhostButton}" Click="OnAddRemoteSound"
+                                                                IsEnabled="{Binding CanAdd}" ToolTip="Ajouter à la soundboard choisie">
+                                                            <TextBlock Style="{StaticResource Icon}" Text="{Binding AddIcon}" FontSize="13" Foreground="{StaticResource AccentBrush}"/>
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Button x:Name="MoreResultsButton" HorizontalAlignment="Center" Margin="0,8,0,4" Padding="16,8"
+                                            Click="OnMoreResults" Visibility="Collapsed" Content="Plus de résultats"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <TextBlock x:Name="SourceEmptyText" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                       Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" MaxWidth="420" Visibility="Collapsed"/>
+                        </Grid>
                     </DockPanel>
                 </Grid>
 
