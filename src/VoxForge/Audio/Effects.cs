@@ -184,13 +184,17 @@ internal sealed class DelayLine
     /// <summary>Delay in samples; 1 is the most recently written sample.</summary>
     public float Read(float delay)
     {
-        delay = Math.Clamp(delay, 1f, buffer.Length - 2);
-        float read = position - delay;
-        if (read < 0) read += buffer.Length;
-        int i0 = (int)read;
-        float frac = read - i0;
-        int i1 = i0 + 1 == buffer.Length ? 0 : i0 + 1;
-        return buffer[i0] + (buffer[i1] - buffer[i0]) * frac;
+        int length = buffer.Length;
+        double d = double.IsFinite(delay) ? Math.Clamp(delay, 1.0, length - 2) : 1.0;
+        // Split into whole and fractional parts before wrapping: in float, "position - delay + length"
+        // can round up to exactly "length" when the result is a hair below zero, one past the end.
+        int whole = (int)d;
+        double frac = d - whole;
+        int newer = position - whole;
+        if (newer < 0) newer += length;
+        int older = newer == 0 ? length - 1 : newer - 1;
+        // Reading "frac" further back than "newer" means interpolating towards the older sample.
+        return (float)(buffer[newer] + (buffer[older] - buffer[newer]) * frac);
     }
 }
 

@@ -43,6 +43,9 @@ public sealed class AudioEngine : IDisposable
     /// <summary>Raised (on an audio thread) when a device fails or disappears while running.</summary>
     public event Action<string>? Faulted;
 
+    /// <summary>Raised (on the audio thread) when a block failed but the engine kept running.</summary>
+    public event Action<string>? Glitched;
+
     private enum SampleKind { Float32, Pcm16, Pcm24, Pcm32 }
 
     public void Start(string micId, string? outputId, string? monitorId)
@@ -159,9 +162,28 @@ public sealed class AudioEngine : IDisposable
             if (magnitude > inPeak) inPeak = magnitude;
         }
 
-        Effects.Process(voice, frames);
+        // An exception here would end the capture thread and stop the whole engine:
+        // a faulty block falls back to the plain voice and the effects start over from a clean state.
+        try
+        {
+            Effects.Process(voice, frames);
+        }
+        catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or ArithmeticException or NullReferenceException)
+        {
+            Effects.Prepare(SampleRate);
+            Glitched?.Invoke("effets réinitialisés (" + ex.GetType().Name + ")");
+        }
         Array.Clear(soundMix, 0, frames);
-        Soundboard.MixInto(soundMix, frames);
+        try
+        {
+            Soundboard.MixInto(soundMix, frames);
+        }
+        catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentException or NullReferenceException)
+        {
+            Array.Clear(soundMix, 0, frames);
+            Soundboard.StopAll();
+            Glitched?.Invoke("sons arrêtés (" + ex.GetType().Name + ")");
+        }
 
         var output = MemoryMarshal.Cast<byte, float>(outputBytes.AsSpan(0, frames * 8));
         float outPeak = 0f;

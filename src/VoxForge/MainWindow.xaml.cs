@@ -65,6 +65,7 @@ public partial class MainWindow : Window
             UpdateRunState();
             SetStatus($"Erreur audio : {message}", warn: true);
         });
+        engine.Glitched += message => Dispatcher.BeginInvoke(() => SetStatus("Petit souci audio corrigé : " + message, warn: true));
 
         meterTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(30), DispatcherPriority.Render, (_, _) => UpdateMeters(), Dispatcher);
         meterTimer.Start();
