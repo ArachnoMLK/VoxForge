@@ -1,4 +1,4 @@
-# Renders the VoxForge logo (same vector as LogoImage in MainWindow.xaml) into src/VoxForge/VoxForge.ico.
+# Renders the VoxForge logo (same drawing as `logo` in src/theme.rs) into assets/VoxForge.ico.
 # Run with Windows PowerShell (WPF): powershell -ExecutionPolicy Bypass -File tools/make-icon.ps1
 Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase
 $ErrorActionPreference = 'Stop'
@@ -57,7 +57,7 @@ $frames = foreach ($size in 16, 24, 32, 48, 64, 128, 256) {
 }
 
 # ICO container: DIB entries for small sizes, PNG for 256 px.
-$out = Join-Path (Split-Path $PSScriptRoot) 'src\VoxForge\VoxForge.ico'
+$out = Join-Path (Split-Path $PSScriptRoot) 'assets\VoxForge.ico'
 $file = New-Object System.IO.MemoryStream
 $w = New-Object System.IO.BinaryWriter $file
 $w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]$frames.Count)
